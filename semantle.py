@@ -3,7 +3,7 @@ import gzip, re, random
 import numpy as np
 import streamlit as st
 
-BASE = Path.home() / 'MySemantle'
+BASE = Path(__file__).resolve().parent
 SOURCE = BASE / 'cc.ko.300.vec.gz'
 CACHE = BASE / 'vectors50k.npz'
 st.set_page_config(page_title='나만의 꼬맨틀', layout='centered')

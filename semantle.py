@@ -20,79 +20,109 @@ SOURCE = BASE / "cc.ko.300.vec.gz"
 CACHE = BASE / "vectors50k.npz"
 EXTRA = BASE / "vectors_extra.npz"
 
-st.set_page_config(page_title="나만의 꼬맨틀", layout="centered")
+st.set_page_config(page_title="나만의 꼬맨틀", page_icon="🍵", layout="centered")
 
 
-# v5 retains the compact UI and score correction, and adds verified extra words.
+# v6: matcha latte visual theme. The v5 word data and game mechanics are unchanged.
 # Existing vector file remains read-only; the correction is fit on the original vocabulary.
 st.markdown(
     """
 <style>
     :root {
-      color-scheme: dark;
-      --sem-bg: #15171b;
-      --sem-surface: #202329;
-      --sem-line: #30343b;
-      --sem-text: #f0f2f3;
-      --sem-muted: #a6adb7;
-      --sem-green: #a7dfc7;
+      color-scheme: light;
+      --sem-bg: #F3F6EC;
+      --sem-paper: #FFFEFA;
+      --sem-mist: #E5EDD9;
+      --sem-surface: #F9FAF4;
+      --sem-line: #D8E2CC;
+      --sem-text: #34462E;
+      --sem-muted: #63735B;
+      --sem-green: #4B713E;
+      --sem-accent: #D9E7C9;
+      --sem-font: "NanumSquareRound", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
     }
     .stApp, [data-testid="stAppViewContainer"] {
-      background: var(--sem-bg);
-      color: var(--sem-text);
+      color: var(--sem-text) !important;
+      background: radial-gradient(ellipse at 50% -15%, #E7EEDB 0%, var(--sem-bg) 55%) !important;
+      font-family: var(--sem-font);
     }
-    [data-testid="stHeader"] { background: transparent; }
+    .stApp [data-testid="stMarkdownContainer"], .stApp button, .stApp input {
+      font-family: var(--sem-font) !important;
+    }
+    .stApp [data-testid="stMarkdownContainer"] p { color: var(--sem-text); }
+    [data-testid="stHeader"] { background: transparent !important; color: var(--sem-muted); }
+    [data-testid="stHeader"] button, [data-testid="stToolbar"] button {
+      color: var(--sem-muted) !important;
+    }
     [data-testid="stDecoration"] { display: none; }
     .block-container {
-      max-width: 690px;
-      padding: 2.6rem 1.5rem 2.5rem;
+      max-width: 710px;
+      padding: 3.1rem 1.6rem 2.5rem;
     }
+    [data-testid="stVerticalBlock"] { gap: .8rem; }
     .sem-brand {
-      margin: 0 0 4px;
-      color: #d7dbe0;
-      font: 600 15px/1.4 system-ui, "Malgun Gothic", sans-serif;
-      letter-spacing: -.2px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 6px;
+      color: #45613B;
+      font: 700 16px/1.35 var(--sem-font);
+      letter-spacing: -.4px;
+    }
+    .sem-brand-icon {
+      height: 30px;
+      width: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background: #D9E7C9;
+      font-size: 17px;
+      line-height: 1;
     }
     .sem-description {
       color: var(--sem-muted);
       font-size: 12px;
       line-height: 1.5;
-      margin-bottom: 4px;
+      margin-bottom: 2px;
     }
     .sem-metrics {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      border-block: 1px solid var(--sem-line);
-      padding: 16px 0;
-      margin-top: 1px;
+      background: var(--sem-paper);
+      border: 1px solid var(--sem-line);
+      border-radius: 20px;
+      padding: 19px 3px;
+      box-shadow: 0 3px 0 rgba(122,149,99,.06);
       font-variant-numeric: tabular-nums;
     }
     .sem-metric {
       min-width: 0;
-      padding: 0 14px;
+      padding: 0 17px;
     }
-    .sem-metric:first-child { padding-left: 0; }
-    .sem-metric + .sem-metric { border-left: 1px solid var(--sem-line); }
+    .sem-metric + .sem-metric { border-left: 1px solid #E2E9D9; }
     .sem-metric-label {
       font-size: 12px;
       color: var(--sem-muted);
       white-space: nowrap;
-      margin-bottom: 5px;
+      margin-bottom: 7px;
+      font-weight: 500;
     }
     .sem-metric-value {
       color: var(--sem-text);
-      font-size: 26px;
-      font-weight: 650;
-      line-height: 1.2;
+      font-size: 29px;
+      font-weight: 750;
+      line-height: 1.14;
       letter-spacing: -.7px;
     }
     .sem-metric-value.best { color: var(--sem-green); }
     .sem-field-label {
-      color: #c6cbd1;
+      color: var(--sem-muted);
       font-size: 12px;
-      font-weight: 500;
-      margin-top: 5px;
-      margin-bottom: -8px;
+      font-weight: 650;
+      margin: 0;
+      padding: 10px 0 9px;
+      line-height: 16px;
     }
     [data-testid="stForm"] {
       padding: 0;
@@ -100,9 +130,9 @@ st.markdown(
       background: transparent;
     }
     [data-testid="stForm"] [data-testid="stHorizontalBlock"] {
-      gap: .5rem;
+      gap: .55rem;
       flex-wrap: nowrap;
-      align-items: stretch;
+      align-items: center;
     }
     [data-testid="stForm"] [data-testid="stColumn"]:first-child {
       min-width: 0;
@@ -114,60 +144,78 @@ st.markdown(
       width: 92px !important;
       min-width: 0;
     }
-    [data-testid="stTextInput"] [data-baseweb="input"] {
-      background: var(--sem-surface);
-      border: 1px solid #434b51;
-      border-radius: 9px;
-      box-shadow: none;
+    .stApp [data-testid="stTextInput"] [data-baseweb="input"],
+    .stApp [data-testid="stTextInputRootElement"] {
+      background: var(--sem-paper) !important;
+      border: 1px solid #C7D6B9 !important;
+      border-radius: 14px !important;
+      box-shadow: 0 2px 0 rgba(131,154,107,.06);
+      min-height: 48px !important;
+      height: 48px !important;
+      display: flex;
+      align-items: center;
     }
-    [data-testid="stTextInput"] [data-baseweb="base-input"] {
-      background: transparent;
+    .stApp [data-testid="stTextInput"] [data-baseweb="base-input"] {
+      background: transparent !important;
     }
-    [data-testid="stTextInput"] input {
+    .stApp [data-testid="stTextInput"] input {
       min-height: 46px;
-      background: transparent;
-      color: var(--sem-text);
+      background: transparent !important;
+      color: var(--sem-text) !important;
+      -webkit-text-fill-color: var(--sem-text);
       font-size: 16px;
       caret-color: var(--sem-green);
     }
-    [data-testid="stTextInput"] input::placeholder { color: #9da4ae; }
-    [data-testid="stTextInput"] [data-baseweb="input"]:focus-within {
-      border-color: var(--sem-green);
-      box-shadow: 0 0 0 2px rgba(167,223,199,.13);
+    .stApp [data-testid="stTextInput"] input::placeholder {
+      color: #76836C !important;
+      -webkit-text-fill-color: #76836C;
     }
-    [data-testid="stFormSubmitButton"] button {
+    .stApp [data-testid="stTextInput"] [data-baseweb="input"]:focus-within,
+    .stApp [data-testid="stTextInputRootElement"]:focus-within {
+      border-color: #86A66F !important;
+      box-shadow: 0 0 0 3px #DCE8CF !important;
+    }
+    .stApp [data-testid="stFormSubmitButton"] button {
       min-height: 48px;
-      border-radius: 9px;
-      border: 1px solid var(--sem-green);
-      background: var(--sem-green);
-      color: #15291f;
-      font-weight: 700;
+      border-radius: 14px !important;
+      border: 1px solid #B7CDA2 !important;
+      background: #D9E7C9 !important;
+      color: #36542F !important;
+      font-weight: 750;
+      box-shadow: 0 2px 0 #B8CDA5;
+      transition: background .15s ease, transform .15s ease;
     }
-    [data-testid="stFormSubmitButton"] button:hover:not(:disabled) {
-      background: #bee9d8;
-      color: #15291f;
-      border-color: #bee9d8;
+    .stApp [data-testid="stFormSubmitButton"] button:hover:not(:disabled) {
+      background: #C3D8AD !important;
+      border-color: #A1BF88 !important;
     }
-    [data-testid="stButton"] button {
-      background: #1b1e24;
-      color: #d7dbe0;
-      border: 1px solid #404650;
-      border-radius: 8px;
-      min-height: 37px;
+    .stApp [data-testid="stButton"] button {
+      background: var(--sem-paper) !important;
+      color: #506B45 !important;
+      border: 1px solid #D1DEC5 !important;
+      border-radius: 13px !important;
+      min-height: 40px;
+      font-weight: 600;
+      transition: background .15s ease, transform .15s ease;
     }
-    [data-testid="stButton"] button:hover:not(:disabled) {
-      border-color: #a7dfc7;
-      background: #25332e;
-      color: var(--sem-green);
+    .stApp [data-testid="stButton"] button p,
+    .stApp [data-testid="stFormSubmitButton"] button p { color: inherit !important; }
+    .stApp [data-testid="stButton"] button:hover:not(:disabled) {
+      background: #E9F0DF !important;
+      border-color: #ABC396 !important;
+      color: #405D36 !important;
     }
-    [data-testid="stButton"] button:disabled,
-    [data-testid="stFormSubmitButton"] button:disabled {
-      opacity: .45;
+    .stApp [data-testid="stButton"] button:active:not(:disabled),
+    .stApp [data-testid="stFormSubmitButton"] button:active:not(:disabled) { transform: translateY(1px); }
+    .stApp button:focus-visible { outline: 2px solid #71945C !important; outline-offset: 2px; }
+    .stApp [data-testid="stButton"] button:disabled,
+    .stApp [data-testid="stFormSubmitButton"] button:disabled {
+      opacity: .53;
       cursor: not-allowed;
     }
     .st-key-game_actions [data-testid="stHorizontalBlock"] {
       flex-wrap: nowrap;
-      gap: .5rem;
+      gap: .55rem;
     }
     .st-key-game_actions [data-testid="stColumn"] {
       min-width: 0;
@@ -175,33 +223,71 @@ st.markdown(
       width: auto !important;
     }
     .sem-status {
-      color: #c9d9d2;
-      padding: 10px 12px;
-      border: 1px solid #35463f;
-      background: #1c2723;
-      border-radius: 8px;
+      color: #4D6742;
+      padding: 10px 13px;
+      border: 1px solid #D4E0C8;
+      background: #EAF1E1;
+      border-radius: 12px;
       font-size: 13px;
       word-break: keep-all;
       overflow-wrap: anywhere;
     }
-    .sem-status.result { color: var(--sem-green); }
-    .sem-success {
-      border: 1px solid #537b69;
-      background: #20352b;
-      border-radius: 10px;
-      color: #c9f0dd;
-      padding: 18px 14px;
-      text-align: center;
-      font-size: 21px;
-      font-weight: 650;
+    .sem-status.notice {
+      color: #745B38;
+      background: #FCF6E6;
+      border-color: #ECDDBB;
     }
+    .sem-success {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #BCD2A8;
+      background: #E6F0DA;
+      border-radius: 19px;
+      color: #365B2F;
+      padding: 20px 14px 22px;
+      text-align: center;
+    }
+    .sem-success.revealed {
+      background: var(--sem-paper);
+      border-color: #D0DEC4;
+    }
+    .sem-result-label {
+      font-size: 12px;
+      font-weight: 650;
+      color: #536E45;
+      margin-bottom: 5px;
+    }
+    .sem-result-word {
+      display: block;
+      font-size: 28px;
+      font-weight: 750;
+      line-height: 1.3;
+      letter-spacing: -.5px;
+      overflow-wrap: anywhere;
+    }
+    .sem-success.win .sem-result-word {
+      animation: sem-pop .45s cubic-bezier(.2,.8,.25,1) both;
+    }
+    .sem-spark {
+      position: absolute;
+      color: #759B5D;
+      font-size: 23px;
+      pointer-events: none;
+      animation: sem-sparkle .9s ease-out both;
+    }
+    .sem-spark.one { left: 10%; top: 18px; }
+    .sem-spark.two { right: 12%; top: 14px; font-size: 18px; animation-delay: .08s; }
+    .sem-spark.three { left: 19%; bottom: 12px; font-size: 12px; animation-delay: .12s; }
+    .sem-spark.four { right: 20%; bottom: 14px; font-size: 14px; animation-delay: .16s; }
+    @keyframes sem-pop { from { transform: scale(.9); opacity: .65; } to { transform: scale(1); opacity: 1; } }
+    @keyframes sem-sparkle { 0% { transform: translateY(8px) scale(.2) rotate(-25deg); opacity: 0; } 45% { opacity: 1; } 100% { transform: translateY(-3px) scale(1) rotate(0deg); opacity: .8; } }
     .sem-hints {
       padding: 12px 14px;
-      border: 1px solid #454134;
-      background: #28261f;
-      border-radius: 8px;
+      border: 1px solid #E6D9B8;
+      background: #FBF6E7;
+      border-radius: 13px;
       font-size: 13px;
-      color: #e4d7b4;
+      color: #6D5A3A;
       line-height: 1.7;
     }
     .sem-history-top {
@@ -209,14 +295,15 @@ st.markdown(
       justify-content: space-between;
       align-items: baseline;
       gap: 8px;
-      padding-top: 18px;
+      padding-top: 13px;
       margin-bottom: 12px;
-      border-top: 1px solid var(--sem-line);
+      border-top: 0;
     }
     .sem-history-title {
       color: var(--sem-text);
       font-size: 15px;
-      font-weight: 650;
+      font-weight: 750;
+      letter-spacing: -.2px;
     }
     .sem-history-sort {
       color: var(--sem-muted);
@@ -228,54 +315,58 @@ st.markdown(
       table-layout: fixed;
       border-collapse: separate !important;
       border-spacing: 0 !important;
-      border: 0 !important;
+      border: 1px solid #D5E2CB !important;
+      overflow: hidden;
+      border-radius: 17px !important;
+      background: var(--sem-paper) !important;
+      box-shadow: 0 3px 0 rgba(122,149,99,.05);
       font-size: 13px;
       line-height: 1.45;
-      color: #d7dbe0;
+      color: var(--sem-text);
       font-variant-numeric: tabular-nums;
     }
     .sem-table th {
       text-align: left;
-      padding: 10px 8px !important;
-      background: #1e2127 !important;
-      color: var(--sem-muted) !important;
+      padding: 11px 9px !important;
+      background: #E7EFDE !important;
+      color: #566A4A !important;
       border: 0 !important;
-      border-bottom: 1px solid var(--sem-line) !important;
+      border-bottom: 1px solid #DBE6D1 !important;
       font-size: 11px;
-      font-weight: 500;
+      font-weight: 650;
     }
-    .sem-table th:first-child { border-radius: 7px 0 0 0; }
-    .sem-table th:last-child { border-radius: 0 7px 0 0; }
     .sem-table td {
-      padding: 12px 8px !important;
+      padding: 12px 9px !important;
       border: 0 !important;
-      border-bottom: 1px solid #292d33 !important;
-      color: #d7dbe0;
+      border-bottom: 1px solid #E6ECDD !important;
+      background: var(--sem-paper) !important;
+      color: var(--sem-text) !important;
       vertical-align: middle;
       overflow-wrap: anywhere;
     }
-    .sem-table td:first-child { color: var(--sem-muted); font-size: 12px; }
+    .sem-table tr:last-child td { border-bottom: 0 !important; }
+    .sem-table td:first-child { color: var(--sem-muted) !important; font-size: 12px; }
     .sem-table th:last-child, .sem-table td:last-child { text-align: right; }
     .sem-table td:last-child { font-size: 12px; }
     .sem-table tr.sem-best-row td {
-      background: #1d2a27 !important;
+      background: #EDF4E3 !important;
     }
     .sem-table tr.sem-best-row td:nth-child(2),
     .sem-table tr.sem-best-row .sem-score {
-      color: var(--sem-green);
-      font-weight: 650;
+      color: #456B36 !important;
+      font-weight: 750;
     }
     .sem-sim {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 46px;
+      grid-template-columns: minmax(0, 1fr) 48px;
       align-items: center;
       gap: 8px;
     }
     .sem-track {
       display: block;
-      height: 7px;
-      border-radius: 5px;
-      background: #34393f;
+      height: 8px;
+      border-radius: 10px;
+      background: #E1E9D9;
       overflow: hidden;
     }
     .sem-track span {
@@ -283,31 +374,33 @@ st.markdown(
       display: block;
       border-radius: inherit;
     }
-    .sem-score { text-align: right; }
+    .sem-score { text-align: right; white-space: nowrap; }
     .sem-recent {
       display: inline-block;
       margin-left: 5px;
       width: 6px;
       height: 6px;
-      background: var(--sem-green);
+      background: #678F50;
       border-radius: 50%;
       vertical-align: middle;
     }
     .sem-empty {
-      padding: 32px 12px;
-      border: 1px dashed #383d45;
-      border-radius: 9px;
+      padding: 34px 12px;
+      border: 1px dashed #C7D6B9;
+      border-radius: 17px;
+      background: rgba(255,254,250,.72);
       text-align: center;
       color: var(--sem-muted);
       font-size: 13px;
     }
     @media (max-width: 480px) {
-      .block-container { padding: 2rem .85rem 1.5rem; }
-      .sem-metric { padding-inline: 9px; }
+      .block-container { padding: 2.2rem .9rem 1.5rem; }
+      .sem-metrics { padding: 16px 2px; border-radius: 17px; }
+      .sem-metric { padding-inline: 10px; }
       .sem-metric-label { font-size: 11px; }
-      .sem-metric-value { font-size: 23px; }
-      .sem-table th, .sem-table td { padding-inline: 5px !important; }
-      .sem-sim { grid-template-columns: minmax(0, 1fr) 41px; gap: 4px; }
+      .sem-metric-value { font-size: 24px; }
+      .sem-table th, .sem-table td { padding-inline: 6px !important; }
+      .sem-sim { grid-template-columns: minmax(0, 1fr) 43px; gap: 4px; }
       [data-testid="stForm"] [data-testid="stColumn"]:last-child {
         flex-basis: 70px !important;
         width: 70px !important;
@@ -318,7 +411,7 @@ st.markdown(
       }
     }
     @media (prefers-reduced-motion: reduce) {
-      * { animation-duration: 0s !important; transition-duration: 0s !important; }
+      *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; }
     }
 </style>
 """,
@@ -481,7 +574,7 @@ s = st.session_state
 def render_header():
     best = max((float(s.scores[i]) * 100 for i in s.guesses), default=0)
     st.markdown(
-        '<div class="sem-brand">나만의 꼬맨틀</div>'
+        '<div class="sem-brand"><span class="sem-brand-icon" aria-hidden="true">🍵</span>나만의 꼬맨틀</div>'
         f'<div class="sem-description">보정된 fastText 코사인 유사도 · 검색 어휘 {len(words):,}개</div>',
         unsafe_allow_html=True,
     )
@@ -520,7 +613,10 @@ def render_history():
         # The bar is a visualization of the score, not a recalculation.
         # Negative scores remain visible as text and get a zero-length bar.
         fill = max(0.0, min(100.0, score))
-        color = "#79c9ac" if score >= 60 else "#c7ad75" if score >= 45 else "#777f8b"
+        # Continuous sage-to-matcha green, based solely on the displayed score.
+        t = fill / 100.0
+        rgb = tuple(round(a + (b - a) * t) for a, b in zip((185, 204, 168), (65, 111, 48)))
+        color = "#{:02x}{:02x}{:02x}".format(*rgb)
         recent = '<span class="sem-recent" aria-label="최근 입력" title="최근 입력"></span>' if n == len(s.guesses) else ""
         row_class = ' class="sem-best-row"' if pos == 0 else ""
         parts.append(
@@ -580,13 +676,28 @@ with st.container(key="game_actions"):
         st.rerun()
 
 if s.ended:
+    won = s.target in s.guesses
+    result_class = "win" if won else "revealed"
+    label = "정답입니다!" if won else "공개된 정답"
+    sparks = (
+        '<span class="sem-spark one" aria-hidden="true">✦</span>'
+        '<span class="sem-spark two" aria-hidden="true">✧</span>'
+        '<span class="sem-spark three" aria-hidden="true">✦</span>'
+        '<span class="sem-spark four" aria-hidden="true">✦</span>'
+    ) if won else ""
     st.markdown(
-        f'<div class="sem-success" role="status">정답: {html.escape(words[s.target])}</div>',
+        f'<div class="sem-success {result_class}" role="status">{sparks}'
+        f'<div class="sem-result-label">{label}</div>'
+        f'<div class="sem-result-word">{html.escape(words[s.target])}</div></div>',
         unsafe_allow_html=True,
     )
-if s.message:
+elif s.message:
+    notice = " notice" if s.message in (
+        "단어를 입력해 주세요.", "등록된 어휘에 없는 단어입니다. 다른 단어를 입력하세요.",
+        "이미 입력한 단어입니다.",
+    ) else ""
     st.markdown(
-        f'<div class="sem-status" role="status">{html.escape(s.message)}</div>',
+        f'<div class="sem-status{notice}" role="status">{html.escape(s.message)}</div>',
         unsafe_allow_html=True,
     )
 

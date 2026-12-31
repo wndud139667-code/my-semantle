@@ -22,8 +22,8 @@ CACHE = BASE / "vectors50k.npz"
 st.set_page_config(page_title="나만의 꼬맨틀", layout="centered")
 
 
-# UI is unchanged from v2. v3 replaces only the answer pool.
-# All 50,000 guesses, cosine similarity, ranks and hints are unchanged.
+# v4 retains the compact UI and curated v3 answer pool.
+# The original data is read-only; cosine similarity uses lightly corrected embeddings.
 st.markdown(
     """
 <style>
@@ -325,6 +325,24 @@ st.markdown(
 )
 
 
+# Reduce shared directions without removing them entirely. The correction
+# is computed from the full vocabulary once, not from a particular answer.
+SCORE_MODEL = "shared-directions-v1"
+
+
+def correct_vectors(raw):
+    raw = np.asarray(raw, dtype=np.float32)
+    base = raw - np.float32(0.5) * raw.mean(axis=0)
+    # Eigenvectors of the partially centered second-moment matrix.
+    # Keep only the three strongest directions, each attenuated by 30%.
+    moment = (base.T @ base) / np.float32(len(base))
+    _, directions = np.linalg.eigh(moment)
+    basis = directions[:, -min(3, directions.shape[1]):]
+    corrected = base - np.float32(0.30) * ((base @ basis) @ basis.T)
+    norms = np.linalg.norm(corrected, axis=1, keepdims=True)
+    return np.ascontiguousarray(corrected / np.maximum(norms, np.float32(1e-12)))
+
+
 @st.cache_resource
 def load():
     if not CACHE.exists():
@@ -350,7 +368,8 @@ def load():
     with np.load(CACHE, allow_pickle=False) as d:
         words = d["words"].tolist()
         vectors = d["vectors"]
-    return words, vectors, {w: i for i, w in enumerate(words)}
+    corrected = correct_vectors(vectors)
+    return words, corrected, {w: i for i, w in enumerate(words)}
 
 
 if not SOURCE.exists() and not CACHE.exists():
@@ -410,7 +429,7 @@ if not ANSWER_POOL:
 
 def new_game():
     target = random.choice(ANSWER_POOL)
-    scores = vectors @ vectors[target]
+    scores = np.clip(vectors @ vectors[target], -1.0, 1.0)
     scores[target] = 1.0
     order = np.argsort(-scores, kind="stable")
     order = np.concatenate(([target], order[order != target]))
@@ -418,11 +437,11 @@ def new_game():
     ranks[order] = np.arange(1, len(words) + 1)
     st.session_state.update(
         target=target, scores=scores, ranks=ranks, order=order,
-        guesses={}, hint=0, ended=False, message=""
+        guesses={}, hint=0, ended=False, message="", score_model=SCORE_MODEL
     )
 
 
-if "target" not in st.session_state:
+if "target" not in st.session_state or st.session_state.get("score_model") != SCORE_MODEL:
     new_game()
 
 s = st.session_state
@@ -432,7 +451,7 @@ def render_header():
     best = max((float(s.scores[i]) * 100 for i in s.guesses), default=0)
     st.markdown(
         '<div class="sem-brand">나만의 꼬맨틀</div>'
-        f'<div class="sem-description">실제 fastText 코사인 유사도 · 검색 어휘 {len(words):,}개</div>',
+        f'<div class="sem-description">보정된 fastText 코사인 유사도 · 검색 어휘 {len(words):,}개</div>',
         unsafe_allow_html=True,
     )
     st.markdown(
